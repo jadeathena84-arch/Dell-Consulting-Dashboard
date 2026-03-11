@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dell Consulting — Buying Signals Intelligence Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+    <style>
+        :root {
+            --bg-primary: #F7F8FA;
+            --bg-card: #ffffff;
+            --bg-card-hover: #F0F2F5;
+            --bg-header: #1A1A2E;
+            --text-primary: #2C2C2C;
+            --text-secondary: #555555;
+            --text-muted: #999999;
+            --accent: #0076CE;
+            --accent-light: #0063B1;
+            --hot: #C75B5B;
+            --hot-bg: rgba(199,91,91,0.08);
+            --warm: #D4A95A;
+            --warm-bg: rgba(212,169,90,0.08);
+            --cool: #6BA3BE;
+            --cool-bg: rgba(107,163,190,0.08);
+            --border: rgba(0,0,0,0.07);
+            --gap: 16px;
+            --radius: 10px;
+            --dell-blue: #0076CE;
+            --dell-dark: #1A1A2E;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+        .dashboard-container { max-width: 1440px; margin: 0 auto; padding: var(--gap); }
+
+        /* HEADER */
+        .dashboard-header {
+            background: linear-gradient(135deg, #1A1A2E 0%, #2A3A5C 40%, #0076CE 100%);
+            padding: 24px 32px;
+            border-radius: var(--radius);
+            margin-bottom: var(--gap);
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .header-left { display: flex; align-items: center; gap: 16px; }
+        .header-logo {
+            width: 40px; height: 40px; border-radius: 8px;
+            background: transparent;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 18px; color: white;
+        }
+        .header-title { font-size: 22px; font-weight: 700; color: white; }
+        .header-subtitle { font-size: 13px; color: #7AB8E0; opacity: 0.9; }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .cobrand-area {
+            padding: 8px 16px; border-radius: 8px;
+            border: 1px dashed rgba(255,255,255,0.2);
+            font-size: 12px; color: var(--text-muted);
+            cursor: pointer; transition: all 0.2s;
+        }
+        .cobrand-area:hover { border-color: #6BA3BE; color: #F7F8FA; }
+
+        /* FILTERS */
+        .filters-row {
+            display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+            margin-bottom: var(--gap); padding: 16px 20px;
+            background: var(--bg-card); border-radius: var(--radius);
+            border: 1px solid var(--border);
+        }
+        .filter-group { display: flex; align-items: center; gap: 6px; }
+        .filter-group label { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+        .filter-group select {
+            padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px;
+            background: #F7F8FA; color: #2D2D2D; font-size: 13px;
+            cursor: pointer; outline: none;
+        }
+        .filter-group select:focus { border-color: #6BA3BE; }
+        .filter-reset {
+            margin-left: auto; padding: 6px 14px; border-radius: 6px;
+            background: transparent; border: 1px solid var(--border); color: var(--text-secondary);
+            font-size: 12px; cursor: pointer; transition: all 0.2s;
+        }
+        .filter-reset:hover { border-color: #6BA3BE; color: #0076CE; }
+
+        /* KPI CARDS */
+        .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap); margin-bottom: var(--gap); }
+        .kpi-card {
+            background: var(--bg-card); border-radius: var(--radius);
+            padding: 20px 24px; border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+        .kpi-card:hover { border-color: #6BA3BE; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,118,206,0.08); }
+        .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+        .kpi-value { font-size: 32px; font-weight: 800; margin-bottom: 4px; }
+        .kpi-detail { font-size: 12px; color: var(--text-secondary); }
+        .kpi-value.hot { color: var(--hot); }
+        .kpi-value.warm { color: var(--warm); }
+        .kpi-value.accent { color: #0076CE; }
+        .kpi-value.cool { color: var(--cool); }
+        .kpi-card.clickable { cursor: pointer; position: relative; }
+        .kpi-card.clickable::after {
+            content: 'Click to view'; font-size: 10px; color: var(--text-muted);
+            position: absolute; bottom: 8px; right: 12px; opacity: 0; transition: opacity 0.2s;
+        }
+        .kpi-card.clickable:hover::after { opacity: 1; }
+
+        /* SIGNAL DETAIL PANEL */
+        .signal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(26,47,69,0.4); z-index: 1000; backdrop-filter: blur(2px);
+            animation: fadeIn 0.15s ease;
+        }
+        .signal-overlay.active { display: flex; justify-content: center; align-items: flex-start; padding-top: 80px; }
+        .signal-panel {
+            background: var(--bg-card); border-radius: var(--radius); padding: 0;
+            width: 680px; max-width: 95vw; max-height: 75vh;
+            box-shadow: 0 20px 60px rgba(26,47,69,0.3); overflow: hidden;
+            animation: slideUp 0.2s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .signal-panel-header {
+            padding: 20px 24px; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .signal-panel-header h2 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .signal-panel-close {
+            width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+            background: transparent; color: var(--text-secondary); font-size: 18px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+        }
+        .signal-panel-close:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+        .signal-panel-body { padding: 0; max-height: 58vh; overflow-y: auto; }
+        .signal-buyer-row {
+            display: flex; align-items: flex-start; gap: 14px; padding: 14px 24px;
+            border-bottom: 1px solid var(--border); transition: background 0.1s;
+        }
+        .signal-buyer-row:hover { background: var(--bg-card-hover); }
+        .signal-buyer-row:last-child { border-bottom: none; }
+        .buyer-avatar {
+            width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 14px; color: white;
+        }
+        .buyer-info { flex: 1; min-width: 0; }
+        .buyer-name { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+        .buyer-dept { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+        .buyer-software-list { display: flex; flex-wrap: wrap; gap: 4px; }
+        .buyer-sw-tag {
+            display: inline-block; padding: 2px 8px; border-radius: 4px;
+            font-size: 11px; font-weight: 500;
+        }
+        .buyer-sw-tag.hot { background: var(--hot-bg); color: var(--hot); }
+        .buyer-sw-tag.warm { background: rgba(212,169,90,0.10); color: #A88840; }
+        .buyer-sw-tag.cool { background: var(--cool-bg); color: #3d8a7a; }
+        .signal-panel-footer {
+            padding: 12px 24px; border-top: 1px solid var(--border);
+            font-size: 12px; color: var(--text-muted); text-align: center;
+        }
+
+        /* ALERT BANNER */
+        .alert-banner {
+            background: var(--hot-bg); border: 1px solid rgba(255,107,107,0.3);
+            border-radius: var(--radius); padding: 16px 24px; margin-bottom: var(--gap);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .alert-icon { font-size: 20px; }
+        .alert-text { font-size: 14px; color: var(--hot); font-weight: 500; }
+        .alert-count { font-weight: 800; font-size: 18px; }
+
+        /* CHART LAYOUT */
+        .chart-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gap); margin-bottom: var(--gap); }
+        .chart-row-3 { display: grid; grid-template-columns: 2fr 1fr; gap: var(--gap); margin-bottom: var(--gap); }
+        .chart-container {
+            background: var(--bg-card); border-radius: var(--radius);
+            padding: 24px; border: 1px solid var(--border);
+        }
+        .chart-container h3 { font-size: 14px; font-weight: 600; color: var(--text-secondary); margin-bottom: 16px; }
+        .chart-container canvas { max-height: 300px; }
+
+        /* PIPELINE TABLE */
+        .table-section {
+            background: var(--bg-card); border-radius: var(--radius);
+            padding: 24px; border: 1px solid var(--border); overflow-x: auto;
+            margin-bottom: var(--gap);
+        }
+        .table-section h3 { font-size: 14px; font-weight: 600; color: var(--text-secondary); margin-bottom: 16px; }
+        .table-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .table-search {
+            padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px;
+            background: #F7F8FA; color: #2D2D2D; font-size: 13px; outline: none;
+            width: 220px;
+        }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .data-table thead th {
+            text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border);
+            color: var(--text-muted); font-weight: 600; font-size: 11px;
+            text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap;
+            cursor: pointer; user-select: none;
+        }
+        .data-table thead th:hover { color: var(--text-secondary); }
+        .data-table tbody td { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+        .data-table tbody tr { transition: background 0.15s; }
+        .data-table tbody tr:hover { background: #F0F2F5; }
+
+        /* BADGES */
+        .badge {
+            display: inline-block; padding: 3px 10px; border-radius: 20px;
+            font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;
+        }
+        .badge-hot { background: var(--hot-bg); color: var(--hot); }
+        .badge-warm { background: rgba(212,169,90,0.10); color: #A88840; }
+        .badge-cool { background: var(--cool-bg); color: var(--cool); }
+
+        .intent-tag {
+            display: inline-block; padding: 2px 8px; border-radius: 4px;
+            font-size: 11px; background: rgba(0,118,206,0.08); color: #3A6B80;
+        }
+
+        /* STAKEHOLDER CARDS */
+        .stakeholder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+        .stakeholder-card {
+            background: #F7F8FA; border-radius: 8px; padding: 16px;
+            border: 1px solid var(--border); transition: all 0.2s;
+        }
+        .stakeholder-card:hover { border-color: #6BA3BE; }
+        .stakeholder-name { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+        .stakeholder-dept { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+        .stakeholder-stats { display: flex; gap: 12px; font-size: 12px; color: var(--text-secondary); }
+        .stakeholder-software { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+        .sw-chip {
+            display: inline-block; padding: 2px 8px; border-radius: 4px;
+            font-size: 10px; background: rgba(0,118,206,0.06); color: #3A6B80;
+        }
+
+        /* FOOTER */
+        .dashboard-footer {
+            text-align: center; padding: 24px; color: var(--text-muted); font-size: 12px;
+        }
+        .footer-logo { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; }
+        .footer-logo-icon {
+            width: 24px; height: 24px; border-radius: 6px;
+            background: var(--dell-blue); display: flex; align-items: center;
+            justify-content: center; font-weight: 800; font-size: 12px; color: white;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 1200px) { .kpi-row { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 768px) {
+            .kpi-row { grid-template-columns: repeat(2, 1fr); }
+            .chart-row, .chart-row-3 { grid-template-columns: 1fr; }
+            .dashboard-header { flex-direction: column; align-items: flex-start; }
+        }
+        @media print {
+            body { background: white; color: #2D2D2D; }
+            .dashboard-container { max-width: none; }
+            .kpi-card, .chart-container, .table-section { border: 1px solid #ddd; box-shadow: none; background: white; }
+        }
+
+        /* TABS */
+        .tab-bar { display: flex; gap: 4px; margin-bottom: var(--gap); }
+        .tab-btn {
+            padding: 8px 20px; border-radius: 8px; border: 1px solid var(--border);
+            background: transparent; color: var(--text-secondary); font-size: 13px;
+            cursor: pointer; transition: all 0.2s; font-weight: 500;
+        }
+        .tab-btn.active { background: #0076CE; color: white; border-color: #0076CE; }
+        .tab-btn:hover:not(.active) { border-color: #6BA3BE; color: #0076CE; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- HEADER -->
+        <div class="dashboard-header">
+            <div class="header-left">
+                <div class="header-logo" style="width:auto;padding:0 4px;background:transparent;">
+                    <svg viewBox="0 0 160 40" width="120" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <text x="2" y="30" font-family="Arial,sans-serif" font-weight="700" font-size="26" fill="white">DELL</text>
+                        <text x="72" y="30" font-family="Arial,sans-serif" font-weight="300" font-size="14" fill="#7AB8E0">Consulting</text>
+                    </svg>
+                </div>
+                <div>
+                    <div class="header-title">Buying Signals Intelligence</div>
+                    <div class="header-subtitle">AI-powered procurement intent detection &bull; Powered by Dell Consulting</div>
+                </div>
+            </div>
+            <div class="header-right">
+                <div style="color:#7AB8E0;font-size:11px;font-weight:500;letter-spacing:0.3px;opacity:0.85;">Technology that drives human progress</div>
+            </div>
+        </div>
+
+        <!-- FILTERS -->
+        <div class="filters-row">
+            <div class="filter-group">
+                <label>Urgency</label>
+                <select id="filter-urgency" onchange="dashboard.applyFilters()">
+                    <option value="all">All Signals</option>
+                    <option value="Hot">Hot</option>
+                    <option value="Warm">Warm</option>
+                    <option value="Cool">Cool</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Intent</label>
+                <select id="filter-intent" onchange="dashboard.applyFilters()"></select>
+            </div>
+            <div class="filter-group">
+                <label>Category</label>
+                <select id="filter-category" onchange="dashboard.applyFilters()"></select>
+            </div>
+            <div class="filter-group">
+                <label>Stakeholder</label>
+                <select id="filter-stakeholder" onchange="dashboard.applyFilters()"></select>
+            </div>
+            <button class="filter-reset" onclick="dashboard.resetFilters()">Reset Filters</button>
+        </div>
+
+        <!-- ALERT BANNER -->
+        <div class="alert-banner" id="alert-banner">
+            <span class="alert-icon">&#9888;</span>
+            <span class="alert-text">
+                <span class="alert-count" id="alert-count">0</span> active procurement cycles detected &mdash;
+                <span id="alert-detail">requiring account manager intervention</span>
+            </span>
+        </div>
+
+        <!-- SIGNAL DETAIL OVERLAY -->
+        <div class="signal-overlay" id="signal-overlay" onclick="if(event.target===this)closeSignalPanel()">
+            <div class="signal-panel">
+                <div class="signal-panel-header">
+                    <h2><span id="signal-panel-badge"></span> <span id="signal-panel-title"></span></h2>
+                    <button class="signal-panel-close" onclick="closeSignalPanel()">&times;</button>
+                </div>
+                <div class="signal-panel-body" id="signal-panel-body"></div>
+                <div class="signal-panel-footer" id="signal-panel-footer"></div>
+            </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-row">
+            <div class="kpi-card clickable" onclick="dashboard.showSignalPanel('all')">
+                <div class="kpi-label">Total Signals</div>
+                <div class="kpi-value accent" id="kpi-total">0</div>
+                <div class="kpi-detail" id="kpi-total-detail">unique interactions</div>
+            </div>
+            <div class="kpi-card clickable" onclick="dashboard.showSignalPanel('Hot')">
+                <div class="kpi-label">Hot Signals</div>
+                <div class="kpi-value hot" id="kpi-hot">0</div>
+                <div class="kpi-detail">active replacements</div>
+            </div>
+            <div class="kpi-card clickable" onclick="dashboard.showSignalPanel('Warm')">
+                <div class="kpi-label">Warm Signals</div>
+                <div class="kpi-value warm" id="kpi-warm">0</div>
+                <div class="kpi-detail">evaluating alternatives</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Software Evaluated</div>
+                <div class="kpi-value accent" id="kpi-software">0</div>
+                <div class="kpi-detail">distinct products</div>
+            </div>
+            <div class="kpi-card clickable" onclick="dashboard.showSignalPanel('Cool')">
+                <div class="kpi-label">Active Stakeholders</div>
+                <div class="kpi-value cool" id="kpi-stakeholders">0</div>
+                <div class="kpi-detail">across departments</div>
+            </div>
+        </div>
+
+        <!-- TABS -->
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab('overview')">Overview</button>
+            <button class="tab-btn" onclick="switchTab('pipeline')">Procurement Pipeline</button>
+            <button class="tab-btn" onclick="switchTab('stakeholders')">Stakeholder Map</button>
+        </div>
+
+        <!-- TAB: OVERVIEW -->
+        <div class="tab-panel active" id="tab-overview">
+            <div class="chart-row">
+                <div class="chart-container">
+                    <h3>Signal Distribution by Intent Type</h3>
+                    <canvas id="chart-intent"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Urgency Breakdown</h3>
+                    <canvas id="chart-urgency"></canvas>
+                </div>
+            </div>
+            <div class="chart-row">
+                <div class="chart-container">
+                    <h3>Software Categories in Play</h3>
+                    <canvas id="chart-categories"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Activity Timeline</h3>
+                    <canvas id="chart-timeline"></canvas>
+                </div>
+            </div>
+            <div class="chart-row-3">
+                <div class="chart-container">
+                    <h3>Top Software Being Evaluated (Intervention Opportunities)</h3>
+                    <canvas id="chart-top-software"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Department Activity</h3>
+                    <canvas id="chart-departments"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: PIPELINE -->
+        <div class="tab-panel" id="tab-pipeline">
+            <div class="table-section">
+                <div class="table-header-row">
+                    <h3>Active Procurement Pipeline &mdash; Sortable &amp; Searchable</h3>
+                    <input type="text" class="table-search" id="pipeline-search" placeholder="Search software, stakeholder..." oninput="dashboard.renderPipelineTable()">
+                </div>
+                <div id="pipeline-table-container"></div>
+            </div>
+        </div>
+
+        <!-- TAB: STAKEHOLDERS -->
+        <div class="tab-panel" id="tab-stakeholders">
+            <div class="chart-container" style="margin-bottom:var(--gap)">
+                <h3>Stakeholder Engagement Heatmap</h3>
+                <canvas id="chart-stakeholder-activity"></canvas>
+            </div>
+            <div class="table-section">
+                <h3>Key Stakeholders &mdash; Engagement Profiles</h3>
+                <div class="stakeholder-grid" id="stakeholder-grid"></div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="dashboard-footer">
+            <div class="footer-logo">
+                <svg viewBox="0 0 120 28" width="70" height="20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <text x="2" y="22" font-family="Arial,sans-serif" font-weight="700" font-size="20" fill="#0076CE">DELL</text>
+                    <text x="55" y="22" font-family="Arial,sans-serif" font-weight="300" font-size="11" fill="#999">Consulting</text>
+                </svg>
+            </div>
+            <div>Buying Signals Intelligence &bull; Data processed from AI-assisted enterprise interactions</div>
+            <div style="margin-top:4px; opacity:0.6">Anonymized demo data &bull; Generated March 2026</div>
+        </div>
+    </div>
+
+    <script>
+    const DATA = [{"date": "2025-09-25", "stakeholder": "Alex Chen", "department": "CX Technology", "software": "SAP Power Designer", "category": "Content & Asset Mgmt", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2025-09-25", "stakeholder": "Alex Chen", "department": "CX Technology", "software": "How do i start using SAM?", "category": "Other", "intent": "Usage Inquiry", "urgency": "Cool"}, {"date": "2025-09-23", "stakeholder": "Jordan Blake", "department": "Finance Systems", "software": "Celonis", "category": "Data & Analytics", "intent": "General Inquiry", "urgency": "Cool"}, {"date": "2025-09-29", "stakeholder": "Jordan Blake", "department": "Finance Systems", "software": "Program and Project Management Soft", "category": "Collaboration & Productivity", "intent": "Comparison", "urgency": "Warm"}, {"date": "2025-09-30", "stakeholder": "Jordan Blake", "department": "Finance Systems", "software": "Atlassian", "category": "Collaboration & Productivity", "intent": "Comparison", "urgency": "Warm"}, {"date": "2025-09-24", "stakeholder": "Morgan Rivera", "department": "Platform Engineering", "software": "ScrunchAI", "category": "AI & Emerging Tech", "intent": "Comparison", "urgency": "Warm"}, {"date": "2025-09-22", "stakeholder": "Morgan Rivera", "department": "Platform Engineering", "software": "Sprinklr", "category": "CX & Marketing", "intent": "General Inquiry", "urgency": "Cool"}, {"date": "2025-09-25", "stakeholder": "Morgan Rivera", "department": "Platform Engineering", "software": "Pricing", "category": "Other", "intent": "Comparison", "urgency": "Warm"}, {"date": "2025-09-25", "stakeholder": "Morgan Rivera", "department": "Platform Engineering", "software": "CrowdTwist", "category": "CX & Marketing", "intent": "Comparison", "urgency": "Warm"}, {"date": "2025-09-25", "stakeholder": "Taylor Kim", "department": "IT Operations", "software": "Sprinklr", "category": "Collaboration & Productivity", "intent": "Comparison", "urgency": "Warm"}, {"date": "2025-10-27", "stakeholder": "Casey Patel", "department": "Data Engineering", "software": "Sales Navigator", "category": "CX & Marketing", "intent": "Evaluation", "urgency": "Warm"}, {"date": "2025-09-08", "stakeholder": "Reese Cooper", "department": "IT Operations", "software": "CryptSoft", "category": "Security & Identity", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-08", "stakeholder": "Reese Cooper", "department": "IT Operations", "software": "EMA Enterprise Link", "category": "Other", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-08", "stakeholder": "Reese Cooper", "department": "IT Operations", "software": "Kinsta", "category": "DevOps & Infrastructure", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-08", "stakeholder": "Reese Cooper", "department": "IT Operations", "software": "NVS and NVM", "category": "Other", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-08", "stakeholder": "Reese Cooper", "department": "IT Operations", "software": "Syncfusion", "category": "Development Tools", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-08", "stakeholder": "Reese Cooper", "department": "IT Operations", "software": "Google Workspace", "category": "Collaboration & Productivity", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-08", "stakeholder": "Reese Cooper", "department": "IT Operations", "software": "Infoblox", "category": "DevOps & Infrastructure", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-08", "stakeholder": "Reese Cooper", "department": "IT Operations", "software": "JProfiler", "category": "Development Tools", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-08", "stakeholder": "Reese Cooper", "department": "IT Operations", "software": "Enterprise Vault", "category": "Security & Identity", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-08", "stakeholder": "Reese Cooper", "department": "IT Operations", "software": "Lens", "category": "Other", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-24", "stakeholder": "Avery Zhao", "department": "Finance Systems", "software": "Project management SW", "category": "Collaboration & Productivity", "intent": "General Inquiry", "urgency": "Cool"}, {"date": "2025-09-22", "stakeholder": "Avery Zhao", "department": "Finance Systems", "software": "Alteratives to services planning", "category": "Other", "intent": "Comparison", "urgency": "Warm"}, {"date": "2025-09-18", "stakeholder": "Avery Zhao", "department": "Finance Systems", "software": "Analysis of Optimization software", "category": "Other", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2025-09-29", "stakeholder": "Quinn Murphy", "department": "Data Engineering", "software": "Software Alternatives", "category": "Other", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-13", "stakeholder": "Quinn Murphy", "department": "Data Engineering", "software": "DataRobot", "category": "Data & Analytics", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-13", "stakeholder": "Quinn Murphy", "department": "Data Engineering", "software": "Protecto Vault", "category": "Security & Identity", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2025-10-13", "stakeholder": "Quinn Murphy", "department": "Data Engineering", "software": "Rafay", "category": "DevOps & Infrastructure", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-13", "stakeholder": "Quinn Murphy", "department": "Data Engineering", "software": "Protecto Vault", "category": "Security & Identity", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-15", "stakeholder": "Quinn Murphy", "department": "Data Engineering", "software": "Locofy AI", "category": "AI & Emerging Tech", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-08", "stakeholder": "Dakota Singh", "department": "CX Technology", "software": "ABBYY", "category": "Content & Asset Mgmt", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-13", "stakeholder": "Riley Brooks", "department": "Security", "software": "VMO", "category": "Benchmarking & Research", "intent": "Pricing / Budget", "urgency": "Cool"}, {"date": "2025-10-22", "stakeholder": "Skyler Voss", "department": "Security", "software": "AG Grid", "category": "Development Tools", "intent": "Evaluation", "urgency": "Warm"}, {"date": "2025-10-27", "stakeholder": "Skyler Voss", "department": "Security", "software": "Learning Management Assessment", "category": "Other", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2025-10-07", "stakeholder": "Jamie Ortiz", "department": "Finance Systems", "software": "Adobe AMS", "category": "Content & Asset Mgmt", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2025-10-22", "stakeholder": "Drew Nakamura", "department": "IT Operations", "software": "Telerik", "category": "Development Tools", "intent": "Comparison", "urgency": "Warm"}, {"date": "2025-10-08", "stakeholder": "Drew Nakamura", "department": "IT Operations", "software": "OpenText", "category": "Content & Asset Mgmt", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2025-09-29", "stakeholder": "Sage Williams", "department": "Procurement", "software": "IBM Aspera", "category": "DevOps & Infrastructure", "intent": "Comparison", "urgency": "Warm"}, {"date": "2025-09-30", "stakeholder": "Sage Williams", "department": "Procurement", "software": "nan", "category": "Other", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-25", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Hi, question on replacing a homebre", "category": "Other", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2025-10-14", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Trados", "category": "Development Tools", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-23", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Stardog", "category": "Data & Analytics", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-28", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Simnovator", "category": "AI & Emerging Tech", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-18", "stakeholder": "Parker Liu", "department": "Security", "software": "SmartSheets", "category": "Collaboration & Productivity", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-14", "stakeholder": "Rowan Hayes", "department": "SAM", "software": "fastly.com", "category": "Other", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-24", "stakeholder": "Ellis Grant", "department": "Platform Engineering", "software": "HAProxy", "category": "DevOps & Infrastructure", "intent": "General Inquiry", "urgency": "Cool"}, {"date": "2025-10-06", "stakeholder": "Ellis Grant", "department": "Platform Engineering", "software": "TSANet", "category": "Other", "intent": "General Inquiry", "urgency": "Cool"}, {"date": "2025-09-12", "stakeholder": "Ellis Grant", "department": "Platform Engineering", "software": "Stardog", "category": "Data & Analytics", "intent": "Usage Inquiry", "urgency": "Cool"}, {"date": "2025-10-01", "stakeholder": "Ellis Grant", "department": "Platform Engineering", "software": "Evergreen", "category": "DevOps & Infrastructure", "intent": "General Inquiry", "urgency": "Cool"}, {"date": "2025-09-15", "stakeholder": "Ellis Grant", "department": "Platform Engineering", "software": "Neo4j", "category": "Data & Analytics", "intent": "General Inquiry", "urgency": "Cool"}, {"date": "2025-10-28", "stakeholder": "Ellis Grant", "department": "Platform Engineering", "software": "MobaXTerm", "category": "Development Tools", "intent": "General Inquiry", "urgency": "Cool"}, {"date": "2025-10-15", "stakeholder": "Ellis Grant", "department": "Platform Engineering", "software": "Ixnetwork", "category": "DevOps & Infrastructure", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Finley Ross", "department": "CX Technology", "software": "TCPWave IPAM", "category": "DevOps & Infrastructure", "intent": "Evaluation", "urgency": "Warm"}, {"date": "2025-09-17", "stakeholder": "Finley Ross", "department": "CX Technology", "software": "SAP Signavio", "category": "Content & Asset Mgmt", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-17", "stakeholder": "Finley Ross", "department": "CX Technology", "software": "SmartSheets", "category": "Collaboration & Productivity", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-09-11", "stakeholder": "Finley Ross", "department": "CX Technology", "software": "Qualifire", "category": "AI & Emerging Tech", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-08-13", "stakeholder": "Parker Liu", "department": "Security", "software": "Ruby", "category": "Development Tools", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Synthesia", "category": "AI & Emerging Tech", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "IVM Smart Locker", "category": "Other", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "ClickHouse", "category": "Data & Analytics", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Qualifire", "category": "AI & Emerging Tech", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Ubuntu Pro", "category": "DevOps & Infrastructure", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "ManageEngine", "category": "Security & Identity", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "HAProxy", "category": "DevOps & Infrastructure", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Docker", "category": "DevOps & Infrastructure", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Trace32", "category": "DevOps & Infrastructure", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Astute Graphics", "category": "Development Tools", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Kinsta", "category": "DevOps & Infrastructure", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Digital Human", "category": "CX & Marketing", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Stadia Maps", "category": "Mapping & Location", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "IBM Aspera", "category": "DevOps & Infrastructure", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Sales Chat Mobile", "category": "Other", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-01", "stakeholder": "Sage Williams", "department": "Procurement", "software": "Bluespine", "category": "AI & Emerging Tech", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2025-10-08", "stakeholder": "Dakota Singh", "department": "CX Technology", "software": "ABBYY", "category": "Content & Asset Mgmt", "intent": "Research", "urgency": "Cool"}, {"date": "2025-10-08", "stakeholder": "Dakota Singh", "department": "CX Technology", "software": "ABBYY", "category": "Content & Asset Mgmt", "intent": "Comparison", "urgency": "Warm"}, {"date": "2025-10-15", "stakeholder": "Ellis Grant", "department": "Platform Engineering", "software": "Ixnetwork", "category": "DevOps & Infrastructure", "intent": "Pricing / Budget", "urgency": "Cool"}, {"date": "2026-03-09", "stakeholder": "Blair Thompson", "department": "Enterprise Architecture", "software": "Finastra", "category": "Finance & Legal", "intent": "Follow-up (Active Cycle)", "urgency": "Hot"}, {"date": "2026-03-09", "stakeholder": "Morgan Rivera", "department": "Platform Engineering", "software": "Dell Communication Tools", "category": "Collaboration & Productivity", "intent": "Comparison", "urgency": "Warm"}, {"date": "2026-03-09", "stakeholder": "Emery Walsh", "department": "Platform Engineering", "software": "GRAX", "category": "Data & Analytics", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2026-02-25", "stakeholder": "Ellis Grant", "department": "Platform Engineering", "software": "Egnyte", "category": "Collaboration & Productivity", "intent": "Usage Inquiry", "urgency": "Cool"}, {"date": "2026-02-25", "stakeholder": "Blair Thompson", "department": "Enterprise Architecture", "software": "Elaw", "category": "Finance & Legal", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2026-02-23", "stakeholder": "Casey Patel", "department": "Data Engineering", "software": "Google Maps", "category": "Mapping & Location", "intent": "Evaluation", "urgency": "Warm"}, {"date": "2026-02-17", "stakeholder": "Reese Cooper", "department": "IT Operations", "software": "ISG Software", "category": "Benchmarking & Research", "intent": "Comparison", "urgency": "Warm"}, {"date": "2026-02-25", "stakeholder": "User 21", "department": "SAM", "software": "Cyara", "category": "CX & Marketing", "intent": "Comparison", "urgency": "Warm"}, {"date": "2026-03-04", "stakeholder": "Reese Cooper", "department": "IT Operations", "software": "Atlassian", "category": "Collaboration & Productivity", "intent": "Usage Inquiry", "urgency": "Cool"}, {"date": "2026-03-02", "stakeholder": "Blair Thompson", "department": "Enterprise Architecture", "software": "CPA Visions", "category": "Finance & Legal", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2026-02-20", "stakeholder": "Casey Patel", "department": "Data Engineering", "software": "WeChat", "category": "CX & Marketing", "intent": "Evaluation", "urgency": "Warm"}, {"date": "2026-03-02", "stakeholder": "Blair Thompson", "department": "Enterprise Architecture", "software": "Finastra", "category": "Finance & Legal", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2026-03-04", "stakeholder": "Blair Thompson", "department": "Enterprise Architecture", "software": "D&B Direct", "category": "Finance & Legal", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2026-03-06", "stakeholder": "Reese Cooper", "department": "IT Operations", "software": "Atlassian", "category": "Collaboration & Productivity", "intent": "Stack Analysis", "urgency": "Warm"}, {"date": "2026-02-26", "stakeholder": "Rowan Hayes", "department": "SAM", "software": "AppScan", "category": "Security & Identity", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2026-03-04", "stakeholder": "Ellis Grant", "department": "Platform Engineering", "software": "n8n", "category": "DevOps & Infrastructure", "intent": "Seeking Alternatives", "urgency": "Warm"}, {"date": "2026-02-23", "stakeholder": "Drew Nakamura", "department": "IT Operations", "software": "Re: vendor recommendation for elect", "category": "Other", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2026-02-25", "stakeholder": "Blair Thompson", "department": "Enterprise Architecture", "software": "Corptax", "category": "Finance & Legal", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2026-03-03", "stakeholder": "Jamie Ortiz", "department": "Finance Systems", "software": "Google Distributed Platform", "category": "Other", "intent": "General Inquiry", "urgency": "Cool"}, {"date": "2026-02-25", "stakeholder": "Blair Thompson", "department": "Enterprise Architecture", "software": "ARKK", "category": "Finance & Legal", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2026-03-02", "stakeholder": "Blair Thompson", "department": "Enterprise Architecture", "software": "SEC Reporting", "category": "Finance & Legal", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2026-03-02", "stakeholder": "Blair Thompson", "department": "Enterprise Architecture", "software": "Sovos", "category": "Finance & Legal", "intent": "Active Replacement", "urgency": "Hot"}, {"date": "2026-02-27", "stakeholder": "Jamie Ortiz", "department": "Finance Systems", "software": "Telerik", "category": "Development Tools", "intent": "Evaluation", "urgency": "Warm"}, {"date": "2026-03-09", "stakeholder": "Morgan Rivera", "department": "Platform Engineering", "software": "Glean", "category": "Collaboration & Productivity", "intent": "General Inquiry", "urgency": "Cool"}];
+
+    const COLORS = {
+        dellBlue: '#0076CE', steel: '#6BA3BE', midnight: '#1A1A2E', charcoal: '#444444',
+        muted_red: '#C75B5B', muted_gold: '#D4A95A', slate: '#7B8FA0', cloud: '#B8C9D6',
+        sage: '#8DA8A0', stone: '#A0998E', dusk: '#9B8EC4', sand: '#C4B598'
+    };
+    const COLOR_ARR = Object.values(COLORS);
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + tabId).classList.add('active');
+        event.target.classList.add('active');
+        // Resize charts when tab becomes visible
+        setTimeout(() => { Object.values(dashboard.charts).forEach(c => { if(c && c.resize) c.resize(); }); }, 50);
+    }
+
+    class Dashboard {
+        constructor(data) {
+            this.rawData = data;
+            this.filteredData = data;
+            this.charts = {};
+            this.pipelineSortCol = 'urgency';
+            this.pipelineSortDir = 'asc';
+            this.init();
+        }
+
+        init() {
+            this.populateFilters();
+            this.render();
+        }
+
+        populateFilters() {
+            this.populateSelect('filter-intent', 'intent', 'All Intents');
+            this.populateSelect('filter-category', 'category', 'All Categories');
+            this.populateSelect('filter-stakeholder', 'stakeholder', 'All Stakeholders');
+        }
+
+        populateSelect(id, field, allLabel) {
+            const sel = document.getElementById(id);
+            sel.innerHTML = '';
+            const allOpt = document.createElement('option');
+            allOpt.value = 'all'; allOpt.textContent = allLabel;
+            sel.appendChild(allOpt);
+            const vals = [...new Set(this.rawData.map(d => d[field]))].sort();
+            vals.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v; opt.textContent = v;
+                sel.appendChild(opt);
+            });
+        }
+
+        applyFilters() {
+            const urgency = document.getElementById('filter-urgency').value;
+            const intent = document.getElementById('filter-intent').value;
+            const category = document.getElementById('filter-category').value;
+            const stakeholder = document.getElementById('filter-stakeholder').value;
+
+            this.filteredData = this.rawData.filter(d => {
+                if (urgency !== 'all' && d.urgency !== urgency) return false;
+                if (intent !== 'all' && d.intent !== intent) return false;
+                if (category !== 'all' && d.category !== category) return false;
+                if (stakeholder !== 'all' && d.stakeholder !== stakeholder) return false;
+                return true;
+            });
+            this.render();
+        }
+
+        resetFilters() {
+            document.getElementById('filter-urgency').value = 'all';
+            document.getElementById('filter-intent').value = 'all';
+            document.getElementById('filter-category').value = 'all';
+            document.getElementById('filter-stakeholder').value = 'all';
+            document.getElementById('pipeline-search').value = '';
+            this.filteredData = this.rawData;
+            this.render();
+        }
+
+        render() {
+            this.renderKPIs();
+            this.renderAlert();
+            this.renderCharts();
+            this.renderPipelineTable();
+            this.renderStakeholders();
+        }
+
+        renderKPIs() {
+            const d = this.filteredData;
+            document.getElementById('kpi-total').textContent = d.length;
+            document.getElementById('kpi-hot').textContent = d.filter(x => x.urgency === 'Hot').length;
+            document.getElementById('kpi-warm').textContent = d.filter(x => x.urgency === 'Warm').length;
+            document.getElementById('kpi-software').textContent = new Set(d.map(x => x.software)).size;
+            document.getElementById('kpi-stakeholders').textContent = new Set(d.map(x => x.stakeholder)).size;
+        }
+
+        renderAlert() {
+            const hotCount = this.filteredData.filter(x => x.urgency === 'Hot').length;
+            document.getElementById('alert-count').textContent = hotCount;
+            const hotSoftware = [...new Set(this.filteredData.filter(x => x.urgency === 'Hot').map(x => x.software))];
+            if (hotSoftware.length > 0) {
+                document.getElementById('alert-detail').textContent =
+                    'Software in active replacement: ' + hotSoftware.slice(0, 4).join(', ') + (hotSoftware.length > 4 ? '...' : '');
+            }
+        }
+
+        renderCharts() {
+            this.renderIntentChart();
+            this.renderUrgencyChart();
+            this.renderCategoryChart();
+            this.renderTimelineChart();
+            this.renderTopSoftwareChart();
+            this.renderDepartmentChart();
+            this.renderStakeholderActivityChart();
+        }
+
+        renderIntentChart() {
+            const counts = {};
+            this.filteredData.forEach(d => { counts[d.intent] = (counts[d.intent] || 0) + 1; });
+            const sorted = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+            const labels = sorted.map(x => x[0]);
+            const data = sorted.map(x => x[1]);
+
+            if (this.charts.intent) this.charts.intent.destroy();
+            this.charts.intent = new Chart(document.getElementById('chart-intent'), {
+                type: 'bar',
+                data: {
+                    labels, datasets: [{
+                        data, backgroundColor: labels.map((l,i) => {
+                            if (l.includes('Replacement') || l.includes('Follow')) return '#C75B5B99';
+                            if (l.includes('Alternative') || l.includes('Evaluation') || l.includes('Comparison')) return '#D4A95A99';
+                            return '#0076CE99';
+                        }),
+                        borderRadius: 6, borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(45,45,45,0.06)' }, ticks: { color: '#5a5a5a' } },
+                        y: { grid: { display: false }, ticks: { color: '#2D2D2D', font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        renderUrgencyChart() {
+            const counts = { Hot: 0, Warm: 0, Cool: 0 };
+            this.filteredData.forEach(d => { counts[d.urgency]++; });
+
+            if (this.charts.urgency) this.charts.urgency.destroy();
+            this.charts.urgency = new Chart(document.getElementById('chart-urgency'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Hot', 'Warm', 'Cool'],
+                    datasets: [{
+                        data: [counts.Hot, counts.Warm, counts.Cool],
+                        backgroundColor: ['#C75B5B80', '#D4A95A80', '#6BA3BE80'],
+                        borderColor: '#ffffff', borderWidth: 3,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '65%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#2D2D2D', usePointStyle: true, padding: 20 } },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => {
+                                    const total = ctx.dataset.data.reduce((a,b) => a+b, 0);
+                                    const pct = ((ctx.parsed / total) * 100).toFixed(0);
+                                    return `${ctx.label}: ${ctx.parsed} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        renderCategoryChart() {
+            const counts = {};
+            this.filteredData.forEach(d => { counts[d.category] = (counts[d.category] || 0) + 1; });
+            const sorted = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+
+            if (this.charts.categories) this.charts.categories.destroy();
+            this.charts.categories = new Chart(document.getElementById('chart-categories'), {
+                type: 'bar',
+                data: {
+                    labels: sorted.map(x => x[0]),
+                    datasets: [{
+                        data: sorted.map(x => x[1]),
+                        backgroundColor: sorted.map((_,i) => COLOR_ARR[i % COLOR_ARR.length] + '88'),
+                        borderRadius: 6, borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(45,45,45,0.06)' }, ticks: { color: '#5a5a5a' } },
+                        y: { grid: { display: false }, ticks: { color: '#2D2D2D', font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        renderTimelineChart() {
+            // Group by month
+            const months = {};
+            this.filteredData.forEach(d => {
+                const m = d.date.substring(0, 7);
+                if (!months[m]) months[m] = { Hot: 0, Warm: 0, Cool: 0 };
+                months[m][d.urgency]++;
+            });
+            const sortedMonths = Object.keys(months).sort();
+
+            if (this.charts.timeline) this.charts.timeline.destroy();
+            this.charts.timeline = new Chart(document.getElementById('chart-timeline'), {
+                type: 'bar',
+                data: {
+                    labels: sortedMonths.map(m => { const [y,mo] = m.split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(mo)-1] + ' ' + y.slice(2); }),
+                    datasets: [
+                        { label: 'Hot', data: sortedMonths.map(m => months[m].Hot), backgroundColor: '#C75B5B99', borderRadius: 4, borderSkipped: false },
+                        { label: 'Warm', data: sortedMonths.map(m => months[m].Warm), backgroundColor: '#D4A95A99', borderRadius: 4, borderSkipped: false },
+                        { label: 'Cool', data: sortedMonths.map(m => months[m].Cool), backgroundColor: '#6BA3BE99', borderRadius: 4, borderSkipped: false },
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top', labels: { color: '#2D2D2D', usePointStyle: true, padding: 15 } } },
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { color: '#5a5a5a' } },
+                        y: { stacked: true, grid: { color: 'rgba(45,45,45,0.06)' }, ticks: { color: '#5a5a5a' } }
+                    }
+                }
+            });
+        }
+
+        renderTopSoftwareChart() {
+            const counts = {};
+            this.filteredData.forEach(d => { counts[d.software] = (counts[d.software] || 0) + 1; });
+            const sorted = Object.entries(counts).sort((a,b) => b[1] - a[1]).slice(0, 15);
+
+            // Color by urgency - get the highest urgency for each software
+            const urgMap = {};
+            this.filteredData.forEach(d => {
+                if (!urgMap[d.software] || d.urgency === 'Hot' || (d.urgency === 'Warm' && urgMap[d.software] !== 'Hot')) {
+                    urgMap[d.software] = d.urgency;
+                }
+            });
+
+            if (this.charts.topSoftware) this.charts.topSoftware.destroy();
+            this.charts.topSoftware = new Chart(document.getElementById('chart-top-software'), {
+                type: 'bar',
+                data: {
+                    labels: sorted.map(x => x[0]),
+                    datasets: [{
+                        data: sorted.map(x => x[1]),
+                        backgroundColor: sorted.map(x => {
+                            const u = urgMap[x[0]];
+                            if (u === 'Hot') return '#C75B5B99';
+                            if (u === 'Warm') return '#D4A95A99';
+                            return '#6BA3BE99';
+                        }),
+                        borderRadius: 6, borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(45,45,45,0.06)' }, ticks: { color: '#5a5a5a' } },
+                        y: { grid: { display: false }, ticks: { color: '#2D2D2D', font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        renderDepartmentChart() {
+            const counts = {};
+            this.filteredData.forEach(d => { counts[d.department] = (counts[d.department] || 0) + 1; });
+            const sorted = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+
+            if (this.charts.departments) this.charts.departments.destroy();
+            this.charts.departments = new Chart(document.getElementById('chart-departments'), {
+                type: 'doughnut',
+                data: {
+                    labels: sorted.map(x => x[0]),
+                    datasets: [{
+                        data: sorted.map(x => x[1]),
+                        backgroundColor: sorted.map((_,i) => COLOR_ARR[i % COLOR_ARR.length] + '88'),
+                        borderColor: '#ffffff', borderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '55%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#2D2D2D', usePointStyle: true, padding: 10, font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        renderStakeholderActivityChart() {
+            // Top 10 stakeholders by activity
+            const counts = {};
+            this.filteredData.forEach(d => {
+                if (!counts[d.stakeholder]) counts[d.stakeholder] = { Hot: 0, Warm: 0, Cool: 0 };
+                counts[d.stakeholder][d.urgency]++;
+            });
+            const sorted = Object.entries(counts).sort((a,b) => {
+                const totalA = a[1].Hot + a[1].Warm + a[1].Cool;
+                const totalB = b[1].Hot + b[1].Warm + b[1].Cool;
+                return totalB - totalA;
+            }).slice(0, 10);
+
+            if (this.charts.stakeholderActivity) this.charts.stakeholderActivity.destroy();
+            this.charts.stakeholderActivity = new Chart(document.getElementById('chart-stakeholder-activity'), {
+                type: 'bar',
+                data: {
+                    labels: sorted.map(x => x[0]),
+                    datasets: [
+                        { label: 'Hot', data: sorted.map(x => x[1].Hot), backgroundColor: '#C75B5B99', borderRadius: 3, borderSkipped: false },
+                        { label: 'Warm', data: sorted.map(x => x[1].Warm), backgroundColor: '#D4A95A99', borderRadius: 3, borderSkipped: false },
+                        { label: 'Cool', data: sorted.map(x => x[1].Cool), backgroundColor: '#6BA3BE99', borderRadius: 3, borderSkipped: false },
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                    plugins: { legend: { position: 'top', labels: { color: '#2D2D2D', usePointStyle: true, padding: 15 } } },
+                    scales: {
+                        x: { stacked: true, grid: { color: 'rgba(45,45,45,0.06)' }, ticks: { color: '#5a5a5a' } },
+                        y: { stacked: true, grid: { display: false }, ticks: { color: '#2D2D2D', font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        showSignalPanel(urgency) {
+            const data = urgency === 'all'
+                ? this.filteredData
+                : this.filteredData.filter(d => d.urgency === urgency);
+
+            // Group by stakeholder
+            const byBuyer = {};
+            data.forEach(d => {
+                if (!byBuyer[d.stakeholder]) {
+                    byBuyer[d.stakeholder] = { dept: d.department, items: [] };
+                }
+                byBuyer[d.stakeholder].items.push(d);
+            });
+
+            // Sort buyers: most hot signals first, then by total count
+            const sorted = Object.entries(byBuyer).sort((a, b) => {
+                const aHot = a[1].items.filter(x => x.urgency === 'Hot').length;
+                const bHot = b[1].items.filter(x => x.urgency === 'Hot').length;
+                if (bHot !== aHot) return bHot - aHot;
+                return b[1].items.length - a[1].items.length;
+            });
+
+            // Title and badge
+            const titles = { all: 'All Signals', Hot: 'Hot Signals', Warm: 'Warm Signals', Cool: 'Cool Signals' };
+            const badgeColors = { all: '#0076CE', Hot: '#C75B5B', Warm: '#A88840', Cool: '#6BA3BE' };
+            const avatarColors = ['#1A1A2E', '#0076CE', '#C75B5B', '#D4A95A', '#3d5a73', '#e8887d', '#6BA3BE', '#D4A95A', '#8ab5a3', '#d4b87a'];
+
+            document.getElementById('signal-panel-title').textContent = titles[urgency] || 'Signals';
+            document.getElementById('signal-panel-badge').innerHTML =
+                `<span class="badge" style="background:${badgeColors[urgency]}22;color:${badgeColors[urgency]}">${data.length}</span>`;
+
+            // Build body
+            let html = '';
+            sorted.forEach(([name, info], idx) => {
+                const initials = name.split(' ').map(w => w[0]).join('').substring(0, 2);
+                const avatarBg = avatarColors[idx % avatarColors.length];
+                html += `<div class="signal-buyer-row">
+                    <div class="buyer-avatar" style="background:${avatarBg}">${initials}</div>
+                    <div class="buyer-info">
+                        <div class="buyer-name">${name}</div>
+                        <div class="buyer-dept">${info.dept}</div>
+                        <div class="buyer-software-list">`;
+                info.items.forEach(item => {
+                    const cls = item.urgency.toLowerCase();
+                    html += `<span class="buyer-sw-tag ${cls}" title="${item.intent}">${item.software}</span>`;
+                });
+                html += `</div></div></div>`;
+            });
+
+            document.getElementById('signal-panel-body').innerHTML = html;
+            document.getElementById('signal-panel-footer').textContent =
+                `${sorted.length} buyer${sorted.length !== 1 ? 's' : ''} \u2022 ${data.length} signal${data.length !== 1 ? 's' : ''} \u2022 ${new Set(data.map(d => d.software)).size} software titles`;
+
+            document.getElementById('signal-overlay').classList.add('active');
+        }
+
+        renderPipelineTable() {
+            const search = (document.getElementById('pipeline-search').value || '').toLowerCase();
+            let data = this.filteredData;
+            if (search) {
+                data = data.filter(d =>
+                    d.software.toLowerCase().includes(search) ||
+                    d.stakeholder.toLowerCase().includes(search) ||
+                    d.category.toLowerCase().includes(search) ||
+                    d.intent.toLowerCase().includes(search)
+                );
+            }
+
+            // Sort
+            const col = this.pipelineSortCol;
+            const dir = this.pipelineSortDir;
+            const urgOrder = { Hot: 0, Warm: 1, Cool: 2 };
+            data = [...data].sort((a, b) => {
+                let aVal = a[col], bVal = b[col];
+                if (col === 'urgency') { aVal = urgOrder[aVal]; bVal = urgOrder[bVal]; }
+                if (col === 'date') { aVal = new Date(aVal); bVal = new Date(bVal); }
+                const cmp = aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
+                return dir === 'asc' ? cmp : -cmp;
+            });
+
+            const container = document.getElementById('pipeline-table-container');
+            const cols = [
+                { field: 'urgency', label: 'Signal' },
+                { field: 'software', label: 'Software' },
+                { field: 'intent', label: 'Intent' },
+                { field: 'category', label: 'Category' },
+                { field: 'stakeholder', label: 'Stakeholder' },
+                { field: 'department', label: 'Department' },
+                { field: 'date', label: 'Date' },
+            ];
+
+            let html = '<table class="data-table"><thead><tr>';
+            cols.forEach(c => {
+                const arrow = this.pipelineSortCol === c.field ? (this.pipelineSortDir === 'asc' ? ' &#9650;' : ' &#9660;') : '';
+                html += `<th onclick="dashboard.sortPipeline('${c.field}')">${c.label}${arrow}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+
+            data.slice(0, 100).forEach(d => {
+                const badgeClass = d.urgency === 'Hot' ? 'badge-hot' : d.urgency === 'Warm' ? 'badge-warm' : 'badge-cool';
+                html += '<tr>';
+                html += `<td><span class="badge ${badgeClass}">${d.urgency}</span></td>`;
+                html += `<td style="font-weight:600">${d.software}</td>`;
+                html += `<td><span class="intent-tag">${d.intent}</span></td>`;
+                html += `<td>${d.category}</td>`;
+                html += `<td>${d.stakeholder}</td>`;
+                html += `<td style="color:var(--text-muted)">${d.department}</td>`;
+                html += `<td style="color:var(--text-muted)">${d.date}</td>`;
+                html += '</tr>';
+            });
+            html += '</tbody></table>';
+            if (data.length > 100) html += `<div style="padding:12px;color:var(--text-muted);font-size:12px">Showing 100 of ${data.length} records</div>`;
+
+            container.innerHTML = html;
+        }
+
+        sortPipeline(field) {
+            if (this.pipelineSortCol === field) {
+                this.pipelineSortDir = this.pipelineSortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+                this.pipelineSortCol = field;
+                this.pipelineSortDir = 'asc';
+            }
+            this.renderPipelineTable();
+        }
+
+        renderStakeholders() {
+            const grid = document.getElementById('stakeholder-grid');
+            const byStakeholder = {};
+            this.filteredData.forEach(d => {
+                if (!byStakeholder[d.stakeholder]) {
+                    byStakeholder[d.stakeholder] = { dept: d.department, signals: [], software: new Set(), hotCount: 0 };
+                }
+                byStakeholder[d.stakeholder].signals.push(d);
+                byStakeholder[d.stakeholder].software.add(d.software);
+                if (d.urgency === 'Hot') byStakeholder[d.stakeholder].hotCount++;
+            });
+
+            const sorted = Object.entries(byStakeholder).sort((a,b) => b[1].hotCount - a[1].hotCount || b[1].signals.length - a[1].signals.length);
+
+            let html = '';
+            sorted.forEach(([name, info]) => {
+                const hotBadge = info.hotCount > 0 ? `<span class="badge badge-hot" style="margin-left:8px">${info.hotCount} hot</span>` : '';
+                html += `<div class="stakeholder-card">
+                    <div class="stakeholder-name">${name}${hotBadge}</div>
+                    <div class="stakeholder-dept">${info.dept}</div>
+                    <div class="stakeholder-stats">
+                        <span>${info.signals.length} signals</span>
+                        <span>&bull;</span>
+                        <span>${info.software.size} software</span>
+                    </div>
+                    <div class="stakeholder-software">
+                        ${[...info.software].slice(0, 5).map(s => `<span class="sw-chip">${s}</span>`).join('')}
+                        ${info.software.size > 5 ? `<span class="sw-chip">+${info.software.size - 5} more</span>` : ''}
+                    </div>
+                </div>`;
+            });
+            grid.innerHTML = html;
+        }
+    }
+
+    function closeSignalPanel() {
+        document.getElementById('signal-overlay').classList.remove('active');
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSignalPanel(); });
+
+    const dashboard = new Dashboard(DATA);
+    </script>
+</body>
+</html>
